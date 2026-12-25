@@ -1,0 +1,56 @@
+//module, inputs and outputs declaration
+module synchronous_fifo
+  #( parameter fifo_depth = 8,
+    parameter data_width = 32)
+  (input clk,
+  input rst,
+  input cs,
+  input wr_en,
+  input rd_en,
+  input [data_width-1:0] data_in,
+  output reg[data_width-1:0] data_out,
+  output full,
+    output empty);
+  
+  //state variable declaration
+  
+  
+  localparam fifo_depth_log = $clog2(fifo_depth);
+  
+  //intermedate variable declaratin
+  reg [data_width-1:0] fifo [0:fifo_depth-1];
+  reg [fifo_depth_log:0] wr_pointer;
+  reg [fifo_depth_log:0] rd_pointer;
+  
+  //state register logic
+  
+  //write operation
+  always@(posedge clk or negedge rst)
+    begin
+      if(~rst)
+        wr_pointer <= 0;
+      else if (cs && wr_en && !full)
+        begin
+          fifo[wr_pointer[fifo_depth_log-1:0]] <= data_in;
+          wr_pointer <= wr_pointer +1'b1;
+        end
+    end
+  
+  //read operation
+  always@(posedge clk or negedge rst)
+    begin
+      if (~rst)
+        rd_pointer <= 0;
+      else if (cs && rd_en && !empty)
+        begin
+          data_out <= fifo[rd_pointer[fifo_depth_log-1:0]];
+          rd_pointer <= rd_pointer +1'b1;
+        end
+    end
+  
+    
+//declaration of empty and full
+  assign empty = (rd_pointer == wr_pointer) ;
+  assign full = (rd_pointer == {~wr_pointer[fifo_depth_log], wr_pointer[fifo_depth-1:0]});
+      
+endmodule
